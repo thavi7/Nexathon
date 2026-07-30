@@ -1,8 +1,8 @@
 # 🏆 Hackathon Management System
 
-A full-featured **RESTful backend** for managing hackathon events — built with Spring Boot, Spring Data JPA, and PostgreSQL. Supports user registration, team formation, event management, project submissions, and leaderboards.
+A full-featured **RESTful backend** for managing hackathon events — built with Spring Boot, Spring Data JPA, and PostgreSQL. Supports user registration, team formation, event management, project submissions, leaderboards, and **role-based authentication & authorization**.
 
-> 🔐 Spring Security integration is planned for the next phase.
+> 🔐 Secured with Spring Security — a custom `SecurityFilterChain` + `UserDetailsService` with BCrypt-hashed passwords, enforcing role-based access control (Organizer vs Participant).
 
 ---
 
@@ -12,6 +12,7 @@ A full-featured **RESTful backend** for managing hackathon events — built with
 - [Tech Stack](#tech-stack)
 - [Architecture Overview](#architecture-overview)
 - [Entity Relationships](#entity-relationships)
+- [Security & Authorization](#security--authorization)
 - [API Endpoints](#api-endpoints)
 - [Key Concepts Used](#key-concepts-used)
 - [Getting Started](#getting-started)
@@ -22,6 +23,9 @@ A full-featured **RESTful backend** for managing hackathon events — built with
 
 ## ✨ Features
 
+- **Secure authentication** with Spring Security (`SecurityFilterChain` + `UserDetailsService`)
+- **Role-based authorization** — Organizer and Participant roles with distinct permissions
+- Passwords hashed with **BCrypt**, never stored in plain text
 - Create and manage hackathon **Events** (online/offline, date range, location)
 - Register **Users** with role-based metadata (Participant, Organizer, etc.)
 - Form **Teams** and add/remove members dynamically
@@ -38,6 +42,7 @@ A full-featured **RESTful backend** for managing hackathon events — built with
 | Layer | Technology |
 |---|---|
 | Framework | Spring Boot 4.x |
+| Security | Spring Security (`SecurityFilterChain`, `UserDetailsService`, BCrypt) |
 | ORM | Spring Data JPA + Hibernate |
 | Database | PostgreSQL |
 | Mapping | ModelMapper |
@@ -54,6 +59,9 @@ A full-featured **RESTful backend** for managing hackathon events — built with
 Client
   │
   ▼
+SecurityFilterChain    ← authenticates via UserDetailsService, role/permission checks
+  │
+  ▼
 Controller Layer   ← REST endpoints, request/response DTOs
   │
   ▼
@@ -66,7 +74,7 @@ Repository Layer   ← Spring Data JPA + custom JPQL queries
 PostgreSQL DB
 ```
 
-DTOs are used to decouple the API contract from internal entities. ModelMapper handles entity ↔ DTO conversions.
+DTOs are used to decouple the API contract from internal entities. ModelMapper handles entity ↔ DTO conversions. Every request first passes through the `SecurityFilterChain`, which delegates credential lookup to a custom `UserDetailsService` (backed by the `User` entity) and checks the caller's role against the endpoint's required authority before the request reaches the controller layer.
 
 ---
 
@@ -89,10 +97,35 @@ Event ──── OneToMany ──── Registration ◄──── ManyToOne
 - A `Team` can submit one `Submission` per `Event`
 - An `Event` has many `Registration`s and `Submission`s
 - `Event` → `Registration` uses `CascadeType.ALL` + `orphanRemoval = true`
+- Each `User` carries a `RoleType` (e.g. `ORGANIZER`, `PARTICIPANT`) used by Spring Security for authorization decisions
+
+---
+
+## 🔐 Security & Authorization
+
+Authentication and authorization are handled via **Spring Security**, configured with a custom `SecurityFilterChain` bean — no JWT involved.
+
+**Authentication**
+- A custom `UserDetailsService` implementation loads user credentials and authorities from the existing `User` entity
+- Passwords are hashed with **`BCryptPasswordEncoder`** before being persisted — never stored in plain text
+- Authentication is wired through Spring Security's standard `AuthenticationProvider` (`DaoAuthenticationProvider`) using the custom `UserDetailsService` + `BCryptPasswordEncoder`
+- Login uses Spring Security's default session-based flow — no custom stateless/JWT session handling
+
+**Authorization**
+- **Role-based access control (RBAC)** built on the existing `RoleType` (`ORGANIZER`, `PARTICIPANT`)
+- Endpoint-level security rules configured directly in the `SecurityFilterChain` bean (`.authorizeHttpRequests(...)`)
+- Examples of role-restricted actions:
+  - Only **Organizers** can create/update/delete `Event`s
+  - Only **Organizers** can view the full leaderboard management view
+  - **Participants** can register teams, add members, and submit projects for events they're part of
+  - Users can only update/delete their own profile and team-related resources
+- Unauthenticated requests receive `401 Unauthorized`; authenticated-but-insufficient-role requests receive `403 Forbidden`
 
 ---
 
 ## 🌐 API Endpoints
+
+> ⚠️ All endpoints below now require the caller to be authenticated (Spring Security). Endpoints marked 🔒 additionally require the `ORGANIZER` role.
 
 ### 👤 Users — `/user`
 
@@ -129,9 +162,9 @@ Event ──── OneToMany ──── Registration ◄──── ManyToOne
 |---|---|---|
 | GET | `/event` | Get all events |
 | GET | `/event/{id}` | Get event by ID |
-| POST | `/event` | Create a new event |
-| PUT | `/event/{id}` | Update an event |
-| DELETE | `/event/{id}` | Delete an event |
+| POST 🔒 | `/event` | Create a new event (Organizer only) |
+| PUT 🔒 | `/event/{id}` | Update an event (Organizer only) |
+| DELETE 🔒 | `/event/{id}` | Delete an event (Organizer only) |
 | GET | `/event/{id}/team` | Get all teams registered for an event |
 | GET | `/event/{id}/sub` | Get all submissions for an event |
 | GET | `/event/{id}/leaderboard` | Get ranked leaderboard for an event |
@@ -160,6 +193,14 @@ Event ──── OneToMany ──── Registration ◄──── ManyToOne
 ---
 
 ## 🔑 Key Concepts Used
+
+**Spring Security & Authorization**
+- Custom `SecurityFilterChain` bean defining authorization rules per endpoint (`.authorizeHttpRequests(...)`)
+- Custom `UserDetailsService` backed by the existing `User` entity
+- `RoleType` enum mapped to Spring Security `GrantedAuthority`
+- `BCryptPasswordEncoder` for password hashing and verification
+- Standard `DaoAuthenticationProvider` tying together `UserDetailsService` + `BCryptPasswordEncoder`
+- Default Spring Security session-based login (no JWT, no custom stateless session policy)
 
 **JPA & Hibernate**
 - `@OneToMany`, `@ManyToOne`, `@ManyToMany` — full relational mapping
@@ -221,6 +262,8 @@ mvn spring-boot:run
 
 The server starts on `http://localhost:8080`.
 
+> 💡 Create a user via `POST /user`, then authenticate with those credentials (Spring Security's standard login) before calling protected endpoints.
+
 ---
 
 ## 📁 Project Structure
@@ -229,6 +272,10 @@ The server starts on `http://localhost:8080`.
 src/
 └── main/
     └── java/com/example/practice/
+        ├── config/
+        │   └── SecurityConfig.java   ← SecurityFilterChain, PasswordEncoder beans
+        ├── security/
+        │   └── CustomUserDetailsService.java
         ├── controller/
         │   ├── EventController.java
         │   ├── UserController.java
@@ -295,8 +342,8 @@ The playlist covers everything from project setup to JPA relationships, JPQL que
 - [x] Leaderboard by event
 - [x] N+1 prevention with JPQL JOIN FETCH
 - [x] DTO layer with ModelMapper
-- [ ] **Spring Security** — JWT-based authentication & authorization
-- [ ] Role-based access control (Organizer vs Participant)
+- [x] **Spring Security** — `SecurityFilterChain` + `UserDetailsService` authentication & authorization
+- [x] Role-based access control (Organizer vs Participant)
 - [ ] Pagination & sorting on list endpoints
 - [ ] File upload for submissions (project zip / GitHub link)
 - [ ] Email notifications on registration & submission
