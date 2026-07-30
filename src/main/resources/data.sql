@@ -1,10 +1,10 @@
 INSERT INTO participant
 (id, name, email, password, role, created_at)
 VALUES
-    (1, 'Abhisek', 'abhisek@gmail.com', 'pas123', 'PARTICIPANT', CURRENT_DATE),
-    (2, 'Rahul', 'rahul@gmail.com', 'rul12', 'PARTICIPANT', CURRENT_DATE),
-    (3, 'Sneha', 'sneha@gmail.com', 'snea12', 'ORGANIZER', CURRENT_DATE),
-    (4, 'Admin', 'admin@gmail.com', 'adin123', 'ADMIN', CURRENT_DATE);
+    (1, 'Abhisek', 'abhisek@gmail.com', '$2a$11$x7Acn61ElYWUV.1Q3psaFeH4/E0rH50I9i.P3Sh/kejJU7wCUjlM6', 'PARTICIPANT', CURRENT_DATE),
+    (2, 'Rahul', 'rahul@gmail.com', '$2a$11$wd71yM/CjiBXi8Lffpi0J.bMZWx086x3Tllv81taBVlYgRSFdEX4y', 'PARTICIPANT', CURRENT_DATE),
+    (3, 'Sneha', 'sneha@gmail.com', '$2a$11$8CY6oRATiiSrEcr.CWFh5.z0HmwLDdKMOOZSmQ/.yW/PEAjsp1qpa', 'ADMIN', CURRENT_DATE),
+    (4, 'Admin', 'admin@gmail.com', '$2a$11$2kmRgwcGs7aYyLsf251lYeYVrK0HOFLyyfgXyQk4rkVAFKmuueBGa', 'ADMIN', CURRENT_DATE);
 
 
 
