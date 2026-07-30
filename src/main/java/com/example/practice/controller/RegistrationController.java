@@ -10,6 +10,7 @@ import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -20,21 +21,25 @@ public class RegistrationController {
     @Autowired
     private RegService regService;
 
+    @PreAuthorize("hasRole('ADMIN')")
     @GetMapping()
     ResponseEntity<List<RegistrationDTO>> getAllReg(){
         return new ResponseEntity<>( regService.getAllReg(), HttpStatus.OK);
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @GetMapping("/{id}")
     ResponseEntity<RegistrationDTO> getRegById(@PathVariable Long id){
         return new ResponseEntity<>( regService.getRegById(id), HttpStatus.OK);
     }
 
+    @PreAuthorize("hasAnyRole('ADMIN','PARTICIPANT')")
     @PostMapping()
     ResponseEntity<RegistrationDTO> createReg(@Valid @RequestBody AddRegistrationDTO addRegistrationDTO){
         return new ResponseEntity<>( regService.createReg(addRegistrationDTO), HttpStatus.CREATED);
     }
 
+    @PreAuthorize("hasAnyRole('ADMIN','PARTICIPANT')")
     @DeleteMapping("/{id}")
     ResponseEntity<RegistrationDTO> deleteReg(@PathVariable Long id){
         return new ResponseEntity<>( regService.deleteReg(id), HttpStatus.NO_CONTENT);
