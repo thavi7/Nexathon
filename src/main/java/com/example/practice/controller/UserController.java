@@ -10,6 +10,7 @@ import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -23,6 +24,7 @@ public class UserController {
     private UserService userService;
 
     @GetMapping()
+    @PreAuthorize("hasRole('ADMIN')")
     ResponseEntity<List<UserDTO>> getAllUser(){
         return new ResponseEntity<>( userService.getAll(), HttpStatus.OK);
     }
@@ -33,16 +35,19 @@ public class UserController {
     }
 
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN','PARTICIPANT')")
     ResponseEntity<UserDTO> deleteUser(@PathVariable Long id){
         return new ResponseEntity<>( userService.deleteUSer(id), HttpStatus.NO_CONTENT);
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize("hasRole('PARTICIPANT')")
     ResponseEntity<UserDTO> updateUser(@PathVariable Long id,@Valid @RequestBody AddUserDTO addUserDTO){
         return new ResponseEntity<>( userService.updateUser(id,addUserDTO), HttpStatus.CREATED);
     }
 
     @PatchMapping("{id}")
+    @PreAuthorize("hasRole('PARTICIPANT')")
     ResponseEntity<UserDTO> updatePartialUser(@PathVariable Long id, @Valid @RequestBody Map<String, Object> changes){
         return new ResponseEntity<>( userService.updatePartialUser(id,changes), HttpStatus.CREATED);
     }
@@ -50,6 +55,7 @@ public class UserController {
 
 
     @GetMapping("/{id}/team")
+    @PreAuthorize("hasAnyRole('ADMIN','PARTICIPANT')")
     ResponseEntity<List<TeamDTO>>getTeamsOfAnUser(@PathVariable Long id){
         return new ResponseEntity<>(userService.getTeamsOfAnUser(id),HttpStatus.OK);
     }
